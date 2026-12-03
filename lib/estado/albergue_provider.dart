@@ -22,7 +22,12 @@ class AlbergueProvider extends ChangeNotifier {
 
   Future<void> registrarRescatado(Rescatado nuevoRescatado) async {
     _poblacion.add(nuevoRescatado);
-    await _repositorio.guardarPoblacion(_poblacion);
+    try {
+      await _repositorio.guardarPoblacion(_poblacion);
+    } catch (_) {
+      _poblacion.remove(nuevoRescatado);
+      rethrow;
+    }
     notifyListeners();
   }
 

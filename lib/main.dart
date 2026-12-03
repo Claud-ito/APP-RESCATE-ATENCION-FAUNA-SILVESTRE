@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'estado/albergue_provider.dart';
+import 'vistas/reporte_nuevo_rescate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,9 +24,7 @@ class HuellaAlertaApp extends StatelessWidget {
     return MaterialApp(
       title: 'HuellaAlerta',
       debugShowCheckedModeBanner: false,
-      home: const Scaffold(
-        body: Center(child: Text('Base HuellaAlerta lista')),
-      ),
+      home: const ReporteNuevoRescate(),
     );
   }
 }

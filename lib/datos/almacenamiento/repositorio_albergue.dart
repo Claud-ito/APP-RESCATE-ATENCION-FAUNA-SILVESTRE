@@ -10,7 +10,10 @@ class RepositorioAlbergue {
     final String datosCodificados = jsonEncode(
       poblacion.map((rescatado) => rescatado.toJson()).toList(),
     );
-    await prefs.setString(_claveAlmacenamiento, datosCodificados);
+    final guardado = await prefs.setString(_claveAlmacenamiento, datosCodificados);
+    if (!guardado) {
+      throw StateError('No se pudo guardar la población del albergue.');
+    }
   }
 
   Future<List<Rescatado>> cargarPoblacion() async {
