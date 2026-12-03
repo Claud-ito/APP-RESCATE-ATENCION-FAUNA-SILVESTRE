@@ -138,10 +138,7 @@ void main() {
     await tester.tap(find.text('Luna - Perro'));
     await tester.pumpAndSettle();
     expect(find.text('Control de Alimentación y Salud'), findsOneWidget);
-    expect(
-      find.textContaining('Rescatado seleccionado: Luna - Perro'),
-      findsOneWidget,
-    );
+    expect(find.text('Expediente: Luna - Perro'), findsOneWidget);
 
     await albergue.actualizarSeguimientoClinico(
       idRescatado: 'Luna - Perro',

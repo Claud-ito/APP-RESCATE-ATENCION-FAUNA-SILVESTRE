@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'estado/albergue_provider.dart';
 import 'vistas/pantalla_poblacion.dart';
-import 'vistas/pantalla_detalle_pendiente.dart';
+import 'vistas/pantalla_control_salud.dart';
 import 'vistas/reporte_nuevo_rescate.dart';
 
 void main() async {
@@ -34,8 +34,7 @@ class HuellaAlertaApp extends StatelessWidget {
       home: const PantallaPoblacion(),
       routes: {
         '/nuevo-rescate': (context) => const ReporteNuevoRescate(),
-        // Reemplazar este destino al integrar la pantalla de Sergio.
-        '/detalle-rescatado': (context) => const PantallaDetallePendiente(),
+        '/detalle-rescatado': (context) => const PantallaControlSalud(),
       },
     );
   }
