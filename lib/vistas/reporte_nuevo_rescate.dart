@@ -123,8 +123,9 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
         });
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _avisar('No se pudo guardar el rescate. Inténtalo de nuevo.');
+      }
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -185,11 +186,13 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
                       decimal: true,
                     ),
                     validator: (valor) {
-                      if ((valor ?? '').trim().isEmpty)
+                      if ((valor ?? '').trim().isEmpty) {
                         return 'Ingresa el peso.';
+                      }
                       final peso = _leerPeso();
-                      if (peso == null || !peso.isFinite)
+                      if (peso == null || !peso.isFinite) {
                         return 'Ingresa un peso válido.';
+                      }
                       if (peso <= 0) return 'El peso debe ser mayor a 0 kg.';
                       return null;
                     },

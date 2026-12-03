@@ -9,6 +9,7 @@ import 'package:huella_alerta_sm_se_js_jg_sa/datos/modelos/rescatado.dart';
 import 'package:huella_alerta_sm_se_js_jg_sa/estado/albergue_provider.dart';
 import 'package:huella_alerta_sm_se_js_jg_sa/main.dart';
 import 'package:huella_alerta_sm_se_js_jg_sa/vistas/pantalla_poblacion.dart';
+import 'package:huella_alerta_sm_se_js_jg_sa/vistas/reporte_nuevo_rescate.dart';
 
 const fotoPrueba =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAF'
@@ -37,6 +38,7 @@ Future<AlbergueProvider> abrirAlbergue(
   WidgetTester tester,
   List<Rescatado> rescatados, {
   Size pantalla = const Size(400, 1000),
+  Widget aplicacion = const HuellaAlertaApp(),
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = pantalla;
@@ -51,10 +53,7 @@ Future<AlbergueProvider> abrirAlbergue(
   final albergue = AlbergueProvider();
   await albergue.inicializarAlbergue();
   await tester.pumpWidget(
-    ChangeNotifierProvider.value(
-      value: albergue,
-      child: const HuellaAlertaApp(),
-    ),
+    ChangeNotifierProvider.value(value: albergue, child: aplicacion),
   );
   await tester.pumpAndSettle();
   return albergue;
@@ -161,18 +160,55 @@ void main() {
     expect(find.text('Todavía no hay rescatados registrados.'), findsOneWidget);
   });
 
-  testWidgets('Actualiza el inicio después de registrar un rescatado', (
-    tester,
-  ) async {
-    final albergue = await abrirAlbergue(tester, []);
-    await tester.tap(find.text('Registrar nuevo rescate'));
-    await tester.pumpAndSettle();
-    await albergue.registrarRescatado(crearRescatado());
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Rescatados: 1'), findsOneWidget);
-    expect(find.text('Luna - Perro'), findsOneWidget);
-  });
+  testWidgets(
+    'El formulario guarda y regresa al inicio con el nuevo rescatado',
+    (tester) async {
+      // Simulamos solo la cámara y el GPS; el formulario y el guardado son reales.
+      await abrirAlbergue(
+        tester,
+        [],
+        aplicacion: MaterialApp(
+          home: const PantallaPoblacion(),
+          routes: {
+            '/nuevo-rescate': (context) => ReporteNuevoRescate(
+              capturarFoto: () async => base64Decode(fotoPrueba),
+              capturarUbicacion: () async =>
+                  (latitud: -17.7833, longitud: -63.1821),
+            ),
+          },
+        ),
+      );
+      await tester.tap(find.text('Registrar nuevo rescate'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Luna - Perro');
+      await tester.enterText(find.byType(TextFormField).at(1), '1 año');
+      await tester.enterText(find.byType(TextFormField).at(2), '1.5');
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'En observación',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Desnutrido').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Capturar foto del rescatado'));
+      await tester.tap(find.text('Capturar foto del rescatado'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Capturar ubicación del rescate'));
+      await tester.tap(find.text('Capturar ubicación del rescate'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Guardar rescate'));
+      await tester.tap(find.text('Guardar rescate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rescatados: 1'), findsOneWidget);
+      expect(find.text('Luna - Perro'), findsOneWidget);
+      final preferencias = await SharedPreferences.getInstance();
+      expect(
+        preferencias.getString('expedientes_huella_alerta'),
+        contains('Luna - Perro'),
+      );
+    },
+  );
 
   for (final foto in [
     '',
