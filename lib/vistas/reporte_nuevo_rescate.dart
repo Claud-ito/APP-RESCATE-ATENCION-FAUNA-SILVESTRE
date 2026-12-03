@@ -4,8 +4,12 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../datos/dispositivo/error_dispositivo.dart';
+import '../datos/dispositivo/servicio_camara.dart';
+import '../datos/dispositivo/servicio_ubicacion.dart';
 import '../datos/modelos/rescatado.dart';
 import '../estado/albergue_provider.dart';
+import 'componentes/aviso_permiso.dart';
 
 typedef PuntoDeHallazgo = ({double latitud, double longitud});
 typedef CapturarEvidencia<T> = Future<T?> Function();
@@ -67,14 +71,19 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
     String error,
   ) async {
     setState(() => _capturando = true);
+    var reintentar = false;
     try {
       final evidencia = await capturar();
       if (mounted && evidencia != null) setState(() => recibir(evidencia));
+    } on ErrorDispositivo catch (fallo) {
+      // Permiso rechazado o GPS apagado: se explica y se deja reintentar.
+      if (mounted) reintentar = await mostrarAvisoDePermiso(context, fallo);
     } catch (_) {
       if (mounted) _avisar(error);
     } finally {
       if (mounted) setState(() => _capturando = false);
     }
+    if (reintentar && mounted) await _capturar(capturar, recibir, error);
   }
 
   Future<void> _guardar() async {
@@ -123,9 +132,8 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted)
         _avisar('No se pudo guardar el rescate. Inténtalo de nuevo.');
-      }
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -148,8 +156,11 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
 
   @override
   Widget build(BuildContext context) {
-    final capturarFoto = widget.capturarFoto;
-    final capturarUbicacion = widget.capturarUbicacion;
+    // Por defecto se usan la cámara y el GPS reales del dispositivo.
+    final capturarFoto =
+        widget.capturarFoto ?? ServicioCamara.capturarFotoRescatado;
+    final capturarUbicacion =
+        widget.capturarUbicacion ?? ServicioUbicacion.capturarPuntoDeHallazgo;
     final tieneFoto = _foto?.isNotEmpty ?? false;
     final tieneUbicacion = _ubicacion != null;
     final ocupado = _capturando || _guardando;
@@ -186,13 +197,11 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
                       decimal: true,
                     ),
                     validator: (valor) {
-                      if ((valor ?? '').trim().isEmpty) {
+                      if ((valor ?? '').trim().isEmpty)
                         return 'Ingresa el peso.';
-                      }
                       final peso = _leerPeso();
-                      if (peso == null || !peso.isFinite) {
+                      if (peso == null || !peso.isFinite)
                         return 'Ingresa un peso válido.';
-                      }
                       if (peso <= 0) return 'El peso debe ser mayor a 0 kg.';
                       return null;
                     },
@@ -245,6 +254,18 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
                             'No se pudo capturar la foto. Inténtalo de nuevo.',
                           ),
                   ),
+                  if (tieneFoto)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.memory(
+                          _foto!,
+                          height: 180,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
                   if (_intentoGuardar && !tieneFoto)
                     const _ErrorEvidencia('Falta la foto del rescatado.'),
                   OutlinedButton.icon(
@@ -273,6 +294,14 @@ class _ReporteNuevoRescateState extends State<ReporteNuevoRescate> {
                             'No se pudo capturar la ubicación. Inténtalo de nuevo.',
                           ),
                   ),
+                  if (_ubicacion != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Latitud: ${_ubicacion!.latitud.toStringAsFixed(6)}\n'
+                        'Longitud: ${_ubicacion!.longitud.toStringAsFixed(6)}',
+                      ),
+                    ),
                   if (_intentoGuardar && !tieneUbicacion)
                     const _ErrorEvidencia('Falta el punto de hallazgo.'),
                   const SizedBox(height: 16),
